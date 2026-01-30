@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Fluy</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+  --bg:#0f1220;
+  --card:#181b34;
+  --primary:#7c5cff;
+  --green:#2ecc71;
+  --red:#ff5c5c;
+  --text:#ffffff;
+  --muted:#9aa0ff;
+}
+
+*{box-sizing:border-box;font-family:Inter,system-ui;}
+body{margin:0;background:var(--bg);color:var(--text);}
+
+header{
+  padding:16px;
+  text-align:center;
+}
+.logo{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:10px;
+  animation:pulse 2s infinite;
+}
+.logo span{
+  font-size:28px;
+}
+@keyframes pulse{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.05)}
+}
+
+select{
+  margin-top:10px;
+  background:var(--card);
+  color:white;
+  border:none;
+  padding:8px 12px;
+  border-radius:8px;
+}
+
+.container{padding:16px;display:grid;gap:16px;}
+
+.card{
+  background:var(--card);
+  padding:16px;
+  border-radius:16px;
+}
+
+.saldo{
+  font-size:28px;
+  font-weight:bold;
+}
+
+.buttons{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+
+button{
+  border:none;
+  padding:14px;
+  border-radius:14px;
+  font-size:16px;
+  cursor:pointer;
+  transition:.2s;
+}
+button:hover{transform:scale(1.05)}
+.receita{background:var(--green);color:#000}
+.despesa{background:var(--red)}
+
+input,select.option{
+  width:100%;
+  padding:12px;
+  margin-top:8px;
+  border-radius:10px;
+  border:none;
+}
+
+.lista div{
+  display:flex;
+  justify-content:space-between;
+  margin-top:8px;
+}
+.lista span{font-size:14px}
+.lista button{
+  background:none;
+  color:red;
+  font-size:14px;
+}
+
+.tabs{
+  display:flex;
+  gap:8px;
+}
+.tabs button{
+  flex:1;
+  background:#22255a;
+}
+.active{background:var(--primary)!important}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">
+    <span>⚡</span>
+    <h1>Fluy</h1>
+  </div>
+  <select id="mes"></select>
+</header>
+
+<div class="container">
+
+<div class="card">
+  <div>Saldo disponível</div>
+  <div class="saldo" id="saldo">R$ 0</div>
+</div>
+
+<div class="buttons">
+  <button class="receita" onclick="add('receita')">+ Receita</button>
+  <button class="despesa" onclick="add('despesa')">+ Despesa</button>
+</div>
+
+<div class="card">
+  <div class="tabs">
+    <button class="active" onclick="tab(0)">Lançamentos</button>
+    <button onclick="tab(1)">Gráficos</button>
+    <button onclick="tab(2)">Resumo</button>
+  </div>
+</div>
+
+<div class="card" id="tab0">
+  <div class="lista" id="lista"></div>
+</div>
+
+<div class="card" id="tab1" style="display:none">
+  <canvas id="grafico"></canvas>
+</div>
+
+<div class="card" id="tab2" style="display:none">
+  <div id="resumo"></div>
+</div>
+
+</div>
+
+<script>
+let dados = JSON.parse(localStorage.getItem('fluy')) || [];
+const mesEl=document.getElementById('mes');
+
+for(let i=0;i<12;i++){
+  let d=new Date(2025,i,1);
+  let o=document.createElement('option');
+  o.value=i;
+  o.innerText=d.toLocaleString('pt-BR',{month:'long'});
+  mesEl.appendChild(o);
+}
+
+function salvar(){
+  localStorage.setItem('fluy',JSON.stringify(dados));
+  render();
+}
+
+function add(tipo){
+  let valor=prompt('Valor:');
+  let categoria=prompt('Categoria:');
+  if(!valor||!categoria)return;
+  dados.push({tipo,valor:+valor,categoria,mes:+mesEl.value});
+  salvar();
+}
+
+function remover(i){
+  dados.splice(i,1);
+  salvar();
+}
+
+function render(){
+  let lista=document.getElementById('lista');
+  lista.innerHTML='';
+  let saldo=0;
+  let resumo={};
+
+  dados.filter(d=>d.mes==mesEl.value).forEach((d,i)=>{
+    saldo += d.tipo=='receita'?d.valor:-d.valor;
+    if(d.tipo=='despesa'){
+      resumo[d.categoria]=(resumo[d.categoria]||0)+d.valor;
+    }
+    lista.innerHTML+=`
+    <div>
+      <span>${d.tipo} - ${d.categoria}</span>
+      <span>R$ ${d.valor} <button onclick="remover(${i})">✕</button></span>
+    </div>`;
+  });
+
+  document.getElementById('saldo').innerText='R$ '+saldo.toFixed(2);
+
+  document.getElementById('resumo').innerHTML=
+    Object.entries(resumo).map(r=>`<div>${r[0]}: R$ ${r[1]}</div>`).join('');
+}
+
+function tab(i){
+  ['tab0','tab1','tab2'].forEach((t,j)=>{
+    document.getElementById(t).style.display=i==j?'block':'none';
+    document.querySelectorAll('.tabs button')[j].classList.toggle('active',i==j);
+  });
+}
+
+mesEl.onchange=render;
+render();
+</script>
+
+</body>
+</html>
